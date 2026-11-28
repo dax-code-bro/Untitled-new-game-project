@@ -1,95 +1,117 @@
-// 1:12 scale M4-style carbine - solid display model for 6-inch action figures.
-// About 70 mm long. Non-functional: one solid piece of plastic, no moving parts.
-// Prints as two mirror halves lying flat (cut face down), then glue them together.
+// 1:12 scale M4-style carbine v2 - solid display model for 6-inch action figures.
+// About 80 mm long, stock extended, mid-length handguard. Non-functional, no moving parts.
+// The magazine is a separate piece: its top tab plugs into a socket in the gun.
+// The gun prints as two mirror halves lying flat (cut face down), glued together.
 //
-// parts: "assembled" (preview), "halves" (print file: both halves side by side)
+// parts: "assembled" (preview), "plate" (print file: both halves + magazine), "gun" (no magazine)
 
-part = "halves";
+part = "plate";
 $fn = 32;
 
-BORE_Z = 10;   // height of the barrel line
+BORE_Z = 10;   // barrel line height
+FIT = 0.2;     // gap around the magazine tab, per side (raise to 0.25 if it's too tight)
 
-// ---------- side-profile pieces: 2D shape in X (length) / Z (height), given a width ----------
 module slab(w) { rotate([90, 0, 0]) linear_extrude(height = w, center = true) children(); }
 module rod(x0, x1, d, z = BORE_Z) { translate([x0, 0, z]) rotate([0, 90, 0]) cylinder(d = d, h = x1 - x0); }
 
-module stock() {   // collapsible buttstock
-    slab(5) polygon([[0, 2.8], [0.8, 2.4], [0.8, 12.2], [0, 12.0], [0, 2.8]]);              // butt pad
-    slab(4.6) polygon([[0.8, 2.4], [3, 2.6], [9.5, 6.4], [14, 8.2], [14, 11.6], [0.8, 12.2]]);
-    slab(4.8) polygon([[1.5, 11.6], [12.5, 11.0], [12.5, 12.2], [1.5, 12.6]]);            // cheek rest
+// ---------- buttstock (extended) ----------
+module stock() {
+    slab(5) polygon([[0, 3.2], [0.8, 2.8], [0.8, 12.2], [0, 12.0]]);                         // butt pad
+    slab(4.4) polygon([[0.8, 2.8], [3, 3.0], [9, 6.6], [13, 8.4], [13, 11.6], [0.8, 12.2]]);
+    slab(4.8) polygon([[1.5, 11.6], [11.5, 11.0], [11.5, 12.2], [1.5, 12.6]]);              // cheek rest
+    slab(1.6) polygon([[9.5, 8.4], [13, 8.4], [13, 7.6], [10.5, 7.6]]);                      // adjustment lever
 }
-module buffer_tube() { rod(11, 23, 2.7); rod(21.5, 23, 3.2); }                            // tube + castle nut
+module buffer_tube() { rod(10, 27, 2.7); rod(25.5, 27, 3.2); }
 
+// ---------- receiver ----------
+X0 = 26;   // where the receiver starts
 module lower() {
-    slab(4.4) polygon([[22, 9], [22.5, 5.6], [24, 4.6], [38.5, 4.6], [39.5, 6.2], [40, 9]]);
-    // magazine well flare
-    slab(4.8) polygon([[30.2, 4.6], [36.6, 4.6], [36.9, 3.4], [30.0, 3.4]]);
+    slab(4.4) polygon([[X0, 9], [X0 + 0.5, 5.6], [X0 + 2, 4.6], [X0 + 16.5, 4.6], [X0 + 17.5, 6.2], [X0 + 18, 9]]);
+    slab(4.8) polygon([[X0 + 10.9, 4.6], [X0 + 16.6, 4.6], [X0 + 16.9, 3.4], [X0 + 10.7, 3.4]]);   // mag well flare
 }
 module upper() {
-    slab(4.4) polygon([[22, 8.6], [40.5, 8.6], [40.5, 12.2], [22, 12.2]]);
-    // ejection port cover (right side) and forward assist bump
-    translate([31, -2.4, 10.2]) cube([5, 0.4, 1.6]);
-    translate([36.5, -2.6, 11.0]) rotate([0, 90, 0]) cylinder(d = 1.4, h = 2);
-    // charging handle at the back
-    slab(3.0) polygon([[20.6, 11.0], [22, 11.0], [22, 12.0], [20.6, 12.0]]);
+    slab(4.4) polygon([[X0, 8.6], [X0 + 18.5, 8.6], [X0 + 18.5, 12.2], [X0, 12.2]]);
+    translate([X0 + 9, -2.4, 10.2]) cube([5, 0.4, 1.6]);                                     // ejection port cover
+    translate([X0 + 14.5, -2.6, 11.0]) rotate([0, 90, 0]) cylinder(d = 1.4, h = 2);         // forward assist
+    slab(3.0) polygon([[X0 - 1.4, 11.0], [X0, 11.0], [X0, 12.0], [X0 - 1.4, 12.0]]);         // charging handle
 }
-module rail(x0, x1, z, w = 3.4) {   // Picatinny rail with slots
+module rail(x0, x1, z, w = 3.4) {
     difference() {
         slab(w) polygon([[x0, z], [x1, z], [x1, z + 1.1], [x0, z + 1.1]]);
         for (x = [x0 + 0.9 : 1.2 : x1 - 0.6]) translate([x, -w, z + 0.55]) cube([0.5, 2 * w, 1]);
     }
 }
-module handguard() {   // round ribbed handguard
+
+// ---------- front end (mid-length) ----------
+HG0 = X0 + 18.5; HG1 = HG0 + 19;      // handguard start / end
+module handguard() {
     difference() {
-        rod(40.5, 54, 5.2);
-        for (x = [42 : 1.3 : 52.6]) translate([x, 0, BORE_Z]) rotate([0, 90, 0]) difference() {
+        rod(HG0, HG1, 5.2);
+        for (x = [HG0 + 1.5 : 1.3 : HG1 - 1.4]) translate([x, 0, BORE_Z]) rotate([0, 90, 0]) difference() {
             cylinder(d = 6, h = 0.55); cylinder(d = 4.7, h = 0.55);
         }
     }
-    rod(40.5, 41.6, 5.8);   // delta ring
-    rod(53.4, 54.2, 5.4);   // handguard cap
+    rod(HG0, HG0 + 1.1, 5.8);   // delta ring
+    rod(HG1 - 0.8, HG1, 5.4);   // handguard cap
 }
+FS = HG1 + 0.2;                  // front sight position
 module front_sight() {
-    rod(54.2, 55.8, 2.6);                                                                   // sight base on barrel
-    slab(1.6) polygon([[54.4, 11.0], [55.6, 11.0], [55.4, 15.6], [54.6, 15.6]]);           // A-frame post
-    slab(1.0) polygon([[54.6, 9.0], [55.4, 9.0], [55.4, 7.3], [54.6, 7.3]]);               // bayonet lug
+    rod(FS, FS + 1.6, 2.6);
+    slab(1.6) polygon([[FS + 0.2, 11.0], [FS + 1.4, 11.0], [FS + 1.2, 15.6], [FS + 0.4, 15.6]]);
+    slab(1.0) polygon([[FS + 0.4, 9.0], [FS + 1.2, 9.0], [FS + 1.2, 7.3], [FS + 0.4, 7.3]]);   // bayonet lug
 }
-module barrel() { rod(54, 66, 1.7); rod(66, 70, 2.2); }                                     // barrel + flash hider
-module rear_sight() { slab(2.2) polygon([[37.0, 13.3], [39.2, 13.3], [39.0, 14.8], [37.4, 14.8]]); }
+module barrel() { rod(HG1, FS + 14, 1.7); rod(FS + 14, FS + 18, 2.2); }
+module rear_sight() { slab(2.2) polygon([[X0 + 15, 13.3], [X0 + 17.2, 13.3], [X0 + 17, 14.8], [X0 + 15.4, 14.8]]); }
 
-module grip() {
-    slab(3.8) polygon([[25.0, 4.8], [29.6, 4.8], [27.6, -3.6], [26.6, -4.4], [23.4, -4.0]]);
-}
+module grip() { slab(3.8) polygon([[X0 + 2, 4.8], [X0 + 6.6, 4.8], [X0 + 4.6, -3.6], [X0 + 3.6, -4.4], [X0 + 0.4, -4.0]]); }
 module trigger_guard() {
     slab(1.4) difference() {
-        polygon([[29.4, 4.8], [34.2, 4.8], [34.2, 2.6], [29.4, 2.6]]);
-        polygon([[30.2, 4.8], [33.4, 4.8], [33.4, 3.4], [30.2, 3.4]]);
+        polygon([[X0 + 6.2, 4.8], [X0 + 10.6, 4.8], [X0 + 10.6, 2.6], [X0 + 6.2, 2.6]]);
+        polygon([[X0 + 7.0, 4.8], [X0 + 9.8, 4.8], [X0 + 9.8, 3.4], [X0 + 7.0, 3.4]]);
     }
-    slab(0.8) polygon([[31.2, 4.8], [31.9, 4.8], [31.7, 3.6], [31.1, 3.8]]);               // trigger
-}
-module magazine() {   // curved 30-round style magazine
-    slab(3.2) polygon([[30.4, 3.6], [36.4, 3.6], [37.4, -3.0], [38.6, -9.6], [32.6, -10.8], [31.4, -4.0]]);
-    slab(3.6) polygon([[32.4, -10.2], [38.8, -9.0], [38.6, -10.0], [32.2, -11.4]]);        // base plate
+    slab(0.8) polygon([[X0 + 7.8, 4.8], [X0 + 8.5, 4.8], [X0 + 8.3, 3.6], [X0 + 7.7, 3.8]]);
 }
 
-module m4() {
-    union() {
-        stock(); buffer_tube(); lower(); upper();
-        rail(22.4, 40.2, 12.2); rail(41.6, 52.8, 12.6, 2.2);   // receiver rail + short handguard rail
-        handguard(); front_sight(); barrel(); rear_sight();
-        grip(); trigger_guard(); magazine();
+// ---------- removable magazine ----------
+// Body sits just under the mag well. A tab on top (4.6 long, 2.2 wide, 4 tall) plugs into the gun.
+TAB = [X0 + 11.6, X0 + 16.0, 2.2, 4.0];   // x0, x1, width, height above the well
+module magazine() {
+    slab(3.2) polygon([[X0 + 11.1, 3.4], [X0 + 16.5, 3.4], [X0 + 17.3, -3.0], [X0 + 18.5, -9.6], [X0 + 12.7, -10.8], [X0 + 11.7, -4.0]]);
+    slab(3.6) polygon([[X0 + 12.5, -10.2], [X0 + 18.7, -9.0], [X0 + 18.5, -10.0], [X0 + 12.3, -11.4]]);  // base plate
+    slab(TAB[2]) polygon([[TAB[0], 3.3], [TAB[1], 3.3], [TAB[1], 3.4 + TAB[3] - 0.4], [TAB[1] - 0.4, 3.4 + TAB[3]],
+                          [TAB[0] + 0.4, 3.4 + TAB[3]], [TAB[0], 3.4 + TAB[3] - 0.4]]);                    // tab, chamfered top
+}
+module mag_socket() {
+    translate([TAB[0] - FIT, -TAB[2] / 2 - FIT, 3.0]) cube([TAB[1] - TAB[0] + 2 * FIT, TAB[2] + 2 * FIT, TAB[3] + 0.4 + FIT + 0.4]);
+}
+
+module gun() {
+    difference() {
+        union() {
+            stock(); buffer_tube(); lower(); upper();
+            rail(X0 + 0.4, X0 + 18.2, 12.2); rail(HG0 + 1.1, HG1 - 1.0, 12.6, 2.2);
+            handguard(); front_sight(); barrel(); rear_sight(); grip(); trigger_guard();
+        }
+        mag_socket();
     }
 }
 
-// ---------- print layout: two halves, cut face down ----------
-module half(side) {   // side = 1 keeps the left half, -1 the right half
-    rotate([side > 0 ? 90 : -90, 0, 0])   // cut face ends up flat on the bed
-        intersection() { m4(); translate([-10, side > 0 ? 0 : -20, -30]) cube([100, 20, 60]); }
+// ---------- print layout ----------
+module half(side) {   // side = 1 keeps the left half, -1 the right half; cut face ends up on the bed
+    rotate([side > 0 ? 90 : -90, 0, 0])
+        intersection() { gun(); translate([-10, side > 0 ? 0 : -20, -30]) cube([120, 20, 60]); }
 }
-module halves() {
-    translate([0, 0, 0]) half(1);
+// magazine prints standing on its base plate (tilted so the base is flat), tab pointing up
+MAG_TILT = atan2(1.4, 6.2);
+module magazine_upright() {
+    rotate([0, -MAG_TILT, 0]) translate([-(X0 + 12.3), 0, 11.4]) magazine();
+}
+module plate() {
+    half(1);
     translate([0, 30, 0]) mirror([0, 1, 0]) half(-1);
+    translate([95, 15, 0]) magazine_upright();
 }
 
-if (part == "assembled") m4();
-if (part == "halves") halves();
+if (part == "assembled") { gun(); color("dimgray") magazine(); }
+if (part == "gun") gun();
+if (part == "plate") plate();
