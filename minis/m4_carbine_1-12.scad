@@ -3,9 +3,12 @@
 // The magazine is a separate piece: its top tab plugs into a socket in the gun.
 // The gun prints as two mirror halves lying flat (cut face down), glued together.
 //
-// parts: "assembled" (preview), "plate" (print file: both halves + magazine), "gun" (no magazine)
+// ONE-PIECE option ("onepiece"): flat-back version, no glue. The right side (ejection port side)
+// keeps all the detail; the left side is flat and sits on the bed. The magazine is flat-back too.
+//
+// parts: "assembled", "plate" (two glued halves + mag), "onepiece" (single print + mag), "onepiece_view"
 
-part = "plate";
+part = "onepiece";
 $fn = 32;
 
 BORE_Z = 10;   // barrel line height
@@ -85,15 +88,32 @@ module mag_socket() {
     translate([TAB[0] - FIT, -TAB[2] / 2 - FIT, 3.0]) cube([TAB[1] - TAB[0] + 2 * FIT, TAB[2] + 2 * FIT, TAB[3] + 0.4 + FIT + 0.4]);
 }
 
-module gun() {
+module gun_body() {
+    stock(); buffer_tube(); lower(); upper();
+    rail(X0 + 0.4, X0 + 18.2, 12.2); rail(HG0 + 1.1, HG1 - 1.0, 12.6, 2.2);
+    handguard(); front_sight(); barrel(); rear_sight(); grip(); trigger_guard();
+}
+module gun() { difference() { gun_body(); mag_socket(); } }
+
+// ---------- one-piece flat-back version ----------
+// Take the right half (y <= 0), flip it so the cut face is at y = 0, and stretch it to full thickness.
+module gun_flat() {
     difference() {
-        union() {
-            stock(); buffer_tube(); lower(); upper();
-            rail(X0 + 0.4, X0 + 18.2, 12.2); rail(HG0 + 1.1, HG1 - 1.0, 12.6, 2.2);
-            handguard(); front_sight(); barrel(); rear_sight(); grip(); trigger_guard();
-        }
-        mag_socket();
+        scale([1, 2, 1]) mirror([0, 1, 0]) intersection() { gun_body(); translate([-10, -20, -30]) cube([120, 20, 60]); }
+        // magazine socket, open on the flat back so the flat-back magazine's tab slides in from below
+        translate([TAB[0] - FIT, -1, 3.0]) cube([TAB[1] - TAB[0] + 2 * FIT, 1 + TAB[2] + FIT, TAB[3] + 0.4 + FIT + 0.4]);
     }
+}
+module slab0(w) { translate([0, w, 0]) rotate([90, 0, 0]) linear_extrude(height = w) children(); }   // y from 0 to w
+module magazine_flat() {
+    slab0(3.2) polygon([[X0 + 11.1, 3.4], [X0 + 16.5, 3.4], [X0 + 17.3, -3.0], [X0 + 18.5, -9.6], [X0 + 12.7, -10.8], [X0 + 11.7, -4.0]]);
+    slab0(3.6) polygon([[X0 + 12.5, -10.2], [X0 + 18.7, -9.0], [X0 + 18.5, -10.0], [X0 + 12.3, -11.4]]);
+    slab0(TAB[2]) polygon([[TAB[0], 3.3], [TAB[1], 3.3], [TAB[1], 3.4 + TAB[3] - 0.4], [TAB[1] - 0.4, 3.4 + TAB[3]],
+                           [TAB[0] + 0.4, 3.4 + TAB[3]], [TAB[0], 3.4 + TAB[3] - 0.4]]);
+}
+module onepiece() {   // both lie with the flat back on the bed
+    rotate([90, 0, 0]) gun_flat();                          // flat back (y = 0) lands on the bed
+    translate([0, 25, 0]) rotate([90, 0, 0]) magazine_flat();
 }
 
 // ---------- print layout ----------
@@ -115,3 +135,5 @@ module plate() {
 if (part == "assembled") { gun(); color("dimgray") magazine(); }
 if (part == "gun") gun();
 if (part == "plate") plate();
+if (part == "onepiece") onepiece();
+if (part == "onepiece_view") { gun_flat(); color("dimgray") magazine_flat(); }
